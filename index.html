@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Scriptoria - Smart Library System</title>
+
+<meta name="description" content="Scriptoria - Smart Library Management System for tracking books, deadlines, and student records.">
+<meta name="keywords" content="Scriptoria, library system, school project, book tracking">
+<meta name="author" content="Student Project">
+
+<style>
+body {
+    font-family: 'Segoe UI';
+    background: #f4f6f9;
+    text-align: center;
+}
+
+h1 {
+    color: #2c3e50;
+}
+
+.container {
+    width: 90%;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #ccc;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px;
+}
+
+button {
+    background: #2c3e50;
+    color: white;
+    border: none;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 10px;
+}
+
+th {
+    background: #2c3e50;
+    color: white;
+}
+
+.overdue {
+    background: #ffcccc;
+}
+
+.alert-box {
+    background: #ffe6e6;
+    padding: 10px;
+    margin-bottom: 10px;
+    color: red;
+    font-weight: bold;
+}
+
+.hidden { display: none; }
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginBox" class="container">
+    <h2>🔐 Scriptoria Login</h2>
+    <input type="text" id="loginInput" placeholder="Email or Phone (+91)">
+    <br>
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- MAIN -->
+<div id="app" class="container hidden">
+
+<h1>📚 Scriptoria</h1>
+<p>Smart Library Management System</p>
+
+<div id="alerts"></div>
+
+<select id="class">
+<option value="">Class</option>
+<option>III</option><option>IV</option><option>V</option>
+<option>VI</option><option>VII</option><option>VIII</option>
+<option>IX</option><option>X</option><option>XI</option><option>XII</option>
+</select>
+
+<select id="section">
+<option value="">Section</option>
+<option>A</option><option>B</option><option>C</option><option>D</option>
+</select>
+
+<input type="text" id="name" placeholder="Student Name">
+<input type="text" id="book" placeholder="Book Name">
+
+<select id="timeline">
+<option value="">Timeline</option>
+<option value="7">1 Week</option>
+<option value="14">2 Weeks</option>
+<option value="30">1 Month</option>
+</select>
+
+<button onclick="addRecord()">Add</button>
+
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Section</th>
+<th>Name</th>
+<th>Book</th>
+<th>Issue</th>
+<th>Return</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+
+</div>
+
+<script>
+
+function login() {
+    let input = document.getElementById("loginInput").value;
+    if (input.includes("@") || input.startsWith("+91")) {
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        loadData();
+    } else {
+        alert("Enter valid Email or Phone (+91)");
+    }
+}
+
+function addRecord() {
+    let cls = document.getElementById("class").value;
+    let sec = document.getElementById("section").value;
+    let name = document.getElementById("name").value;
+    let book = document.getElementById("book").value;
+    let days = document.getElementById("timeline").value;
+
+    if (!cls || !sec || !name || !book || !days) {
+        alert("Fill all fields");
+        return;
+    }
+
+    let today = new Date();
+    let returnDate = new Date();
+    returnDate.setDate(today.getDate() + parseInt(days));
+
+    let record = {
+        cls, sec, name, book,
+        issue: today.toISOString().split('T')[0],
+        return: returnDate.toISOString().split('T')[0]
+    };
+
+    let data = JSON.parse(localStorage.getItem("scriptoria")) || [];
+    data.push(record);
+    localStorage.setItem("scriptoria", JSON.stringify(data));
+
+    loadData();
+}
+
+function loadData() {
+    let data = JSON.parse(localStorage.getItem("scriptoria")) || [];
+    let table = document.getElementById("table");
+    let alerts = document.getElementById("alerts");
+
+    table.innerHTML = "";
+    alerts.innerHTML = "";
+
+    let today = new Date().toISOString().split('T')[0];
+    let overdueSet = new Set();
+
+    data.forEach((item, index) => {
+        let row = table.insertRow();
+        let status = "On Time";
+
+        if (item.return < today) {
+            status = "Overdue";
+            row.classList.add("overdue");
+            overdueSet.add(item.cls + " " + item.sec);
+        }
+
+        row.innerHTML = `
+        <td>${item.cls}</td>
+        <td>${item.sec}</td>
+        <td>${item.name}</td>
+        <td>${item.book}</td>
+        <td>${item.issue}</td>
+        <td>${item.return}</td>
+        <td>${status}</td>
+        <td><button onclick="remove(${index})">Return</button></td>
+        `;
+    });
+
+    overdueSet.forEach(cls => {
+        alerts.innerHTML += `<div class="alert-box">⚠ ${cls} should return their book immediately!</div>`;
+    });
+}
+
+function remove(index) {
+    let data = JSON.parse(localStorage.getItem("scriptoria"));
+    data.splice(index, 1);
+    localStorage.setItem("scriptoria", JSON.stringify(data));
+    loadData();
+}
+
+</script>
+
+</body>
+</html>
